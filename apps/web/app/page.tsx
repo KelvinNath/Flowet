@@ -4,7 +4,10 @@ export default function HomePage() {
   return (
     <main>
       <h1>Flowlet</h1>
-      <p>Web app is running.</p>
+      <p>Webhook flows, run history, and test events.</p>
+      <p>
+        <Link href="/flows">Open flows</Link>
+      </p>
       <p>
         <Link href="/health">Health check</Link>
       </p>

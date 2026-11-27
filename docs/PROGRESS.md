@@ -1,6 +1,6 @@
 # Flowlet progress
 
-Overall: 67% (6 of 9 milestones complete).
+Overall: 78% (7 of 9 milestones complete).
 
 | Milestone | Progress | Status |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ Overall: 67% (6 of 9 milestones complete).
 | 4 — Execution engine | 100% | Completed and verified |
 | 5 — Webhook | 100% | Completed and verified |
 | 6 — Run history and statistics | 100% | Completed and verified |
-| 7 — Frontend | 0% | Not started |
+| 7 — Frontend | 100% | Completed and verified |
 | 8 — Integration and QA | 0% | Not started |
 | 9 — Submission | 0% | Not started |
 
@@ -68,3 +68,23 @@ Milestone 6 verification on 27 November 2026.
 - Statistics come from one SQL aggregate. A flow with no runs returns zeros and null averages. `lastRunAt` is `max(started_at)`.
 - `GET /api/flows` adds `latestRunStatus` from one `DISTINCT ON (flow_id)` query. The list still omits steps and the webhook secret.
 - Frontend pages are not implemented.
+
+Milestone 7 verification on 27 November 2026.
+
+- `bun run typecheck` passed. `bun test` passed 50 tests, 0 failed. The new tests cover draft validation, curl formatting, and the browser HMAC matching the API signer on the raw body.
+- `/flows` lists name, enabled state, and `latestRunStatus`. The list response has no `webhookSecret` and no steps. Empty and error states are shown.
+- `/flows/new` creates a flow and opens its detail page. A two-character name shows `Name must be at least 3 characters` and does not submit.
+- `/flows/[id]/edit` loads the saved steps, reorders them with Move up and Move down, caps the form at 1–5 steps, and shows `Flow saved.` Saving after the flow was deleted shows `Flow not found`.
+- `/flows/[id]` shows the webhook URL, a curl example for `http://localhost:4000/api/hooks/:id` with `X-Flowlet-Signature: sha256=<hex>`, statistics, and the secret returned by the detail API. Sending the sample event created a `success` run. Invalid JSON is rejected in the page and creates no run. A body with extra spaces and amount 10 was signed as written and stored as `filtered`.
+- Run history filters by status. With 21 successful runs, Next showed the remaining run and Previous returned to the first page of 20.
+- `/runs/[id]` shows each step's status, duration, input, output, and error. The filtered run's later steps are `skipped` with null input and output. Unknown flow and run ids show an error and Try again.
+- Disable and Enable update the flow. Delete asks for confirmation, says run history is kept, and returns to the list.
+- At 375px, the new-flow form, flow detail, and run timeline do not scroll horizontally.
+- The browser calls same-origin `/api`, and Next rewrites that prefix to `http://127.0.0.1:$API_PORT`. The copied curl still targets port 4000.
+
+Choices made in the frontend, where the brief left the behaviour open:
+
+- A filter value is parsed with `JSON.parse` when that succeeds, so `1000` stays a number. Other text stays a string.
+- An empty description is omitted on create and sent as `null` on edit.
+- The detail page shows the webhook secret because `GET /api/flows/:id` returns it and the curl example and test event must sign with it. The list page does not.
+- `bun run dev` starts the API from `apps/api`, so the API scripts load the repo-root `.env`.

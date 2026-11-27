@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { signRawBody } from "../../../web/lib/sign";
 import { signBody, verifySignature } from "./signature";
 
 const secret = "test-secret";
@@ -13,6 +14,14 @@ test("a signature matches the raw bytes and not a re-serialized body", () => {
   expect(verifySignature(secret, raw, header)).toBe(true);
   expect(verifySignature(secret, compact, header)).toBe(false);
   expect(verifySignature("other-secret", raw, header)).toBe(false);
+});
+
+test("the browser signer matches the API for the raw body", async () => {
+  const raw = '{"amount":  4999}';
+  const header = await signRawBody(secret, raw);
+  expect(header).toBe(signBody(secret, new TextEncoder().encode(raw)));
+  const compact = JSON.stringify(JSON.parse(raw));
+  expect(await signRawBody(secret, compact)).not.toBe(header);
 });
 
 test("verification accepts either hex case and rejects malformed headers", () => {
