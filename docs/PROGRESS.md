@@ -1,13 +1,13 @@
 # Flowlet progress
 
-Overall: 33% (3 of 9 milestones complete).
+Overall: 44% (4 of 9 milestones complete).
 
 | Milestone | Progress | Status |
 | --- | --- | --- |
 | 1 — Project foundation | 100% | Completed and verified |
 | 2 — Database | 100% | Completed and verified |
 | 3 — Flow management APIs | 100% | Completed and verified |
-| 4 — Execution engine | 0% | Not started |
+| 4 — Execution engine | 100% | Completed and verified |
 | 5 — Webhook | 0% | Not started |
 | 6 — Run history and statistics | 0% | Not started |
 | 7 — Frontend | 0% | Not started |
@@ -33,3 +33,20 @@ Milestone 3 verification on 27 November 2026.
 - Create, list, detail, PATCH, and DELETE are implemented. The list uses the repository projection, a limit of 100, and the `createdAt` index.
 - A two-character name returns 400 with code `VALIDATION_ERROR` and message `Name must be at least 3 characters`.
 - Webhook execution and frontend pages are not implemented.
+
+Milestone 4 verification on 27 November 2026.
+
+- `bun run typecheck` passed. `bun test` passed 26 tests, 0 failed.
+- Filter, transform, and HTTP steps run in order. The amount 4999 example ends with input `{ orderId, total, email }`. Amount 500 is `filtered`, and the later steps are `skipped`.
+- `POST /api/mock/receiver` echoes JSON with 200. `?fail=1` returns 500. Invalid JSON returns 400.
+- Runs are not stored. Webhook signatures and frontend pages are not implemented.
+
+Choices made in the engine, where the brief left the behaviour open:
+
+- A filter that evaluates to false is a successful step. The run status is `filtered`.
+- A missing filter path matches no operator, including `neq` and `eq null`. A stored null can match `eq null`.
+- `eq` and `neq` use deep equality and do not coerce types. `gt` and `lt` require finite numbers. `contains` requires strings. A mismatched `gt`, `lt`, or `contains` fails the step.
+- Steps after a failed HTTP request are `skipped`, with null input, output, and error. Positions start at 0.
+- HTTP output is `{ statusCode, body, truncated }`. 2 KB means 2048 bytes.
+- A canonical numeric path segment indexes an array. The same segment is an object key when the current value is an object.
+- The mock 500 body uses the error envelope with code `MOCK_FAILED`.
