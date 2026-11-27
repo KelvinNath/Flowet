@@ -124,6 +124,8 @@ export function createFlowRepository(collection: Collection<FlowDocument>) {
   };
 }
 
+export type FlowRepository = ReturnType<typeof createFlowRepository>;
+
 export async function ensureFlows(mongoUrl: string): Promise<{
   client: MongoClient;
   flows: ReturnType<typeof createFlowRepository>;

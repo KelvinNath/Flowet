@@ -1,18 +1,20 @@
-import { serviceName } from "@flowlet/shared";
-import { Hono } from "hono";
+import { ensureFlows } from "./db/flows";
+import { createApp } from "./app";
 
-const app = new Hono();
+const mongoUrl = process.env.MONGODB_URL;
 
-// Startup check only. This path is not part of the assignment API.
-app.get("/health", (c) => {
-  return c.json({ status: "ok", service: serviceName });
-});
+if (!mongoUrl) {
+  throw new Error("MONGODB_URL is required");
+}
 
 const port = Number(process.env.API_PORT ?? 4000);
 
 if (!Number.isInteger(port) || port <= 0) {
   throw new Error("API_PORT must be a positive integer");
 }
+
+const mongo = await ensureFlows(mongoUrl);
+const app = createApp(mongo.flows);
 
 export default {
   port,
