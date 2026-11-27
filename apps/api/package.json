@@ -9,6 +9,11 @@
   },
   "dependencies": {
     "@flowlet/shared": "workspace:*",
-    "hono": "^4.6.14"
+    "hono": "^4.6.14",
+    "mongodb": "^7.9.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }

@@ -4,7 +4,7 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "bun run --parallel --filter './apps/*' dev",
-    "migrate": "bun run scripts/migrate.ts",
+    "migrate": "bun run apps/api/src/db/cli.ts",
     "test": "bun test",
     "typecheck": "tsc -p packages/shared/tsconfig.json --noEmit && tsc -p apps/api/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit"
   },

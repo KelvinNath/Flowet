@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: flowlet
       POSTGRES_DB: flowlet
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - flowlet-postgres:/var/lib/postgresql/data
 

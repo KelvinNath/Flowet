@@ -21,7 +21,11 @@ bun test
 
 ## How the code is organised
 
-Not written yet. The application is not implemented. Describe the backend, frontend, and data layout here once the code exists.
+`apps/api` is the Hono API. `apps/web` is the Next.js app. `packages/shared` holds the Zod contracts. Database access lives in `apps/api/src/db`, separate from routes.
+
+The MongoDB `flows` collection has an index `{ createdAt: -1 }`, named `flows_createdAt_desc`. It serves the flow list: project `name`, `description`, `enabled`, and `createdAt`, sort by `createdAt` descending, and apply a limit. That query does not read `steps` or `webhookSecret`.
+
+PostgreSQL `runs_flow_started_idx` on `(flow_id, started_at DESC, id DESC)` serves newest-first run history. `runs_flow_status_started_idx` on `(flow_id, status, started_at DESC, id DESC)` serves the same list filtered by status.
 
 ## What is finished, what is not, and known bugs
 

@@ -1,11 +1,11 @@
 # Flowlet progress
 
-Overall: 11% (1 of 9 milestones complete).
+Overall: 22% (2 of 9 milestones complete).
 
 | Milestone | Progress | Status |
 | --- | --- | --- |
 | 1 — Project foundation | 100% | Completed and verified |
-| 2 — Database | 0% | Not started |
+| 2 — Database | 100% | Completed and verified |
 | 3 — Flow management APIs | 0% | Not started |
 | 4 — Execution engine | 0% | Not started |
 | 5 — Webhook | 0% | Not started |
@@ -13,3 +13,15 @@ Overall: 11% (1 of 9 milestones complete).
 | 7 — Frontend | 0% | Not started |
 | 8 — Integration and QA | 0% | Not started |
 | 9 — Submission | 0% | Not started |
+
+Milestone 2 final verification on 27 November 2026. Every check passed.
+
+- MongoDB ping succeeded through `MONGODB_URL`.
+- `flows` index `flows_createdAt_desc` is `{ createdAt: -1 }`.
+- Tables `runs` and `run_steps` exist with the required columns and types.
+- `run_steps.run_id` references `runs.id` on delete cascade. History and status indexes exist.
+- `schema_migrations` contains `001_runs.sql`.
+- A repeat `bun run migrate` reported that the SQL migrations were already applied.
+- `bun run typecheck` passed. `bun test` passed 6 tests.
+- `.env.example` uses host port 5434, matching Compose `5434:5432`.
+- The lockfile resolves one Zod, 3.25.76, for `@flowlet/shared`. The API and web packages do not depend on Zod.

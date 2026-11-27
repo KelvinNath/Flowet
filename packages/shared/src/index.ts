@@ -12,10 +12,14 @@ export type { ApiError, JsonValue, WebhookAcceptedResponse } from "./api";
 
 export {
   createFlowRequestSchema,
+  flowDescriptionSchema,
   flowDetailSchema,
+  flowEnabledSchema,
   flowListItemSchema,
   flowListResponseSchema,
   flowNameSchema,
+  flowStepsSchema,
+  storedFlowSchema,
   updateFlowRequestSchema,
 } from "./flows";
 export type {
@@ -23,6 +27,7 @@ export type {
   FlowDetail,
   FlowListItem,
   FlowListResponse,
+  StoredFlow,
   UpdateFlowRequest,
 } from "./flows";
 

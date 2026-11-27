@@ -15,14 +15,26 @@ export const createFlowRequestSchema = z.object({
   steps: z.array(stepSchema).min(1).max(5),
 });
 
+export const flowDescriptionSchema = z.string().nullable();
+export const flowEnabledSchema = z.boolean();
+export const flowStepsSchema = z.array(stepSchema).min(1).max(5);
+
 export const updateFlowRequestSchema = z
   .object({
     name: flowNameSchema.optional(),
-    description: z.string().nullable().optional(),
-    enabled: z.boolean().optional(),
-    steps: z.array(stepSchema).min(1).max(5).optional(),
+    description: flowDescriptionSchema.optional(),
+    enabled: flowEnabledSchema.optional(),
+    steps: flowStepsSchema.optional(),
   })
   .strict();
+
+export const storedFlowSchema = z.object({
+  name: flowNameSchema,
+  description: flowDescriptionSchema,
+  enabled: flowEnabledSchema,
+  steps: flowStepsSchema,
+  webhookSecret: z.string().min(1),
+});
 
 export const flowDetailSchema = z.object({
   id: z.string().min(1),
@@ -46,6 +58,7 @@ export const flowListResponseSchema = z.object({
   flows: z.array(flowListItemSchema),
 });
 
+export type StoredFlow = z.infer<typeof storedFlowSchema>;
 export type CreateFlowRequest = z.infer<typeof createFlowRequestSchema>;
 export type UpdateFlowRequest = z.infer<typeof updateFlowRequestSchema>;
 export type FlowDetail = z.infer<typeof flowDetailSchema>;
