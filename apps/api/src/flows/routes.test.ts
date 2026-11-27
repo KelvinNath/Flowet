@@ -7,6 +7,7 @@ import {
 } from "@flowlet/shared";
 import { createApp } from "../app";
 import { ensureFlows } from "../db/flows";
+import type { RunRepository } from "../db/runs";
 
 const mongoUrl = process.env.MONGODB_URL;
 const exampleSteps = [
@@ -32,12 +33,20 @@ const exampleSteps = [
 ];
 
 const createdIds: string[] = [];
+const unusedRuns: RunRepository = {
+  insert: async () => {
+    throw new Error("unused");
+  },
+  findById: async () => null,
+  countByFlowId: async () => 0,
+  deleteByFlowId: async () => {},
+};
 let app: ReturnType<typeof createApp> | undefined;
 let closeMongo: (() => Promise<void>) | undefined;
 
 if (mongoUrl) {
   const mongo = await ensureFlows(mongoUrl);
-  app = createApp(mongo.flows);
+  app = createApp(mongo.flows, unusedRuns);
   closeMongo = async () => {
     await mongo.client.close();
   };

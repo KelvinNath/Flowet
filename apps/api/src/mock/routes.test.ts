@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { apiErrorSchema } from "@flowlet/shared";
 import { createApp } from "../app";
 import type { FlowRepository } from "../db/flows";
+import type { RunRepository } from "../db/runs";
 
 const flows: FlowRepository = {
   ensureIndexes: async () => {},
@@ -15,8 +16,17 @@ const flows: FlowRepository = {
   listIndexes: async () => [],
 };
 
+const runs: RunRepository = {
+  insert: async () => {
+    throw new Error("unused");
+  },
+  findById: async () => null,
+  countByFlowId: async () => 0,
+  deleteByFlowId: async () => {},
+};
+
 test("POST /api/mock/receiver echoes JSON and fail=1 returns 500", async () => {
-  const app = createApp(flows);
+  const app = createApp(flows, runs);
   const payload = { orderId: "ORD-1042", total: 4999 };
 
   const echoed = await app.request("/api/mock/receiver", {

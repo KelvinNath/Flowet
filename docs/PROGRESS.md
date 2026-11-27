@@ -1,6 +1,6 @@
 # Flowlet progress
 
-Overall: 44% (4 of 9 milestones complete).
+Overall: 56% (5 of 9 milestones complete).
 
 | Milestone | Progress | Status |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Overall: 44% (4 of 9 milestones complete).
 | 2 — Database | 100% | Completed and verified |
 | 3 — Flow management APIs | 100% | Completed and verified |
 | 4 — Execution engine | 100% | Completed and verified |
-| 5 — Webhook | 0% | Not started |
+| 5 — Webhook | 100% | Completed and verified |
 | 6 — Run history and statistics | 0% | Not started |
 | 7 — Frontend | 0% | Not started |
 | 8 — Integration and QA | 0% | Not started |
@@ -50,3 +50,12 @@ Choices made in the engine, where the brief left the behaviour open:
 - HTTP output is `{ statusCode, body, truncated }`. 2 KB means 2048 bytes.
 - A canonical numeric path segment indexes an array. The same segment is an object key when the current value is an object.
 - The mock 500 body uses the error envelope with code `MOCK_FAILED`.
+
+Milestone 5 verification on 27 November 2026.
+
+- `bun run typecheck` passed. `bun test` passed 36 tests, 0 failed.
+- `POST /api/hooks/:flowId` checks in this order: unknown flow 404, invalid signature 401, invalid JSON 400, disabled flow 409, then synchronous execution.
+- The signature is `sha256=` plus the HMAC-SHA256 of the raw body. Comparison uses the digest bytes in constant time. Generated hex is lowercase, and uppercase hex is also accepted.
+- Rejected requests do not insert runs. Accepted events return 200 with `{ runId, status }` and persist the run and every step in one PostgreSQL transaction.
+- 401 uses code `UNAUTHORIZED`. 409 uses code `CONFLICT`. Run and step ids are UUIDs. `finishedAt` is `startedAt` plus the engine duration.
+- Frontend pages are not implemented.

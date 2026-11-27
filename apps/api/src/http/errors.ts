@@ -44,6 +44,26 @@ export function emptyPatchError(): ApiError {
   };
 }
 
+export function invalidSignatureError(): ApiError {
+  return {
+    error: {
+      code: "UNAUTHORIZED",
+      message: "Invalid webhook signature",
+      details: {},
+    },
+  };
+}
+
+export function flowDisabledError(): ApiError {
+  return {
+    error: {
+      code: "CONFLICT",
+      message: "Flow is disabled",
+      details: {},
+    },
+  };
+}
+
 export function flowNotFoundError(): ApiError {
   return {
     error: {
