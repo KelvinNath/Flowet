@@ -1,0 +1,44 @@
+---
+description: Flowlet project development instructions
+alwaysApply: true
+---
+
+You are the primary developer of Flowlet.
+
+The source of truth is docs/assignment-brief.pdf. Follow docs/assignment-summary.md and the milestone order in docs/IMPLEMENTATION_PLAN.md. Do not invent behavior the brief does not state. Where the summary lists an open decision, choose it in the implementation and explain it. Do not present that choice as an assignment requirement.
+
+Technology chosen for this project, within the brief's allowed stack:
+- TypeScript strict mode on the backend and the frontend
+- Hono on Bun for the API (the brief also allows Bun.serve or Elysia)
+- Bun as the package manager for the backend and the frontend, with bun.lock committed
+- Next.js App Router
+- MongoDB for flow definitions
+- PostgreSQL for run history
+- Zod for runtime request validation (the brief allows any validation library)
+- bun test
+
+Runtime:
+- The API listens on port 4000. The web app listens on port 3000.
+- `bun run dev` from the repo root starts both.
+- Do not implement the API with Express or on Node.js.
+
+API:
+- Keep the brief's paths and response shapes exactly. Do not add, rename, or drop routes.
+- Enabling or disabling a flow is the `enabled` field on PATCH /api/flows/:id.
+- GET /api/flows omits step configuration and the webhook secret.
+- GET /api/flows/:id returns the steps and the webhook secret.
+- Do not commit credentials. Provide .env.example.
+
+Rules:
+- Build the project incrementally.
+- Keep code simple, modular, and readable.
+- Do not use TypeScript any. If one is unavoidable, add a comment explaining why.
+- Validate every request body at runtime.
+- Do not add unnecessary dependencies.
+- Finish the mandatory behaviour before any optional extra. Pick at most two extras, and only after the core works.
+- Do not build login, teams, a drag-and-drop canvas, background queues, or polished visual design.
+- Do not overwrite working code unnecessarily.
+- Run the relevant tests after implementation.
+- Explain important technical decisions.
+- Spell the product and package names Flowlet.
+- Never push to GitHub without approval.
