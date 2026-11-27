@@ -1,10 +1,13 @@
 import { Hono } from "hono";
 import type { FlowRepository } from "../db/flows";
-import { createFlowService } from "./service";
+import type { RunRepository } from "../db/runs";
 import { readJson } from "../http/errors";
+import { createRunHistoryService } from "../runs/service";
+import { createFlowService } from "./service";
 
-export function flowRoutes(flows: FlowRepository) {
-  const service = createFlowService(flows);
+export function flowRoutes(flows: FlowRepository, runs: RunRepository) {
+  const service = createFlowService(flows, runs);
+  const history = createRunHistoryService(flows, runs);
   const routes = new Hono();
 
   routes.post("/", async (c) => {
@@ -22,6 +25,26 @@ export function flowRoutes(flows: FlowRepository) {
 
   routes.get("/", async (c) => {
     return c.json(await service.list(), 200);
+  });
+
+  routes.get("/:id/runs", async (c) => {
+    const result = await history.list(c.req.param("id"), {
+      status: c.req.query("status"),
+      limit: c.req.query("limit"),
+      cursor: c.req.query("cursor"),
+    });
+    if (!result.ok) {
+      return c.json(result.error, result.status);
+    }
+    return c.json(result.value, 200);
+  });
+
+  routes.get("/:id/stats", async (c) => {
+    const result = await history.stats(c.req.param("id"));
+    if (!result.ok) {
+      return c.json(result.error, result.status);
+    }
+    return c.json(result.value, 200);
   });
 
   routes.get("/:id", async (c) => {

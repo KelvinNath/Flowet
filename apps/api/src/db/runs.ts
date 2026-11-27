@@ -25,6 +25,32 @@ export type NewRun = {
 
 export type StoredRun = NewRun;
 
+export type RunListRow = {
+  id: string;
+  flowId: string;
+  status: RunStatus;
+  startedAt: Date;
+  finishedAt: Date;
+  durationMs: number;
+  error: string | null;
+};
+
+export type RunListQuery = {
+  flowId: string;
+  status: RunStatus | null;
+  cursor: { startedAt: Date; id: string } | null;
+  limit: number;
+};
+
+export type RunStatsRow = {
+  total: number;
+  success: number;
+  failed: number;
+  filtered: number;
+  avgDurationMs: number | null;
+  lastRunAt: Date | null;
+};
+
 export function createRunRepository(pool: Pool) {
   return {
     async insert(run: NewRun): Promise<void> {
@@ -126,6 +152,111 @@ export function createRunRepository(pool: Pool) {
       };
     },
 
+    /**
+     * Newest first, using runs_flow_started_idx. A status filter uses
+     * runs_flow_status_started_idx. The cursor is the last row of the previous
+     * page, compared as (started_at, id) so ties do not skip or repeat.
+     */
+    async listByFlow(query: RunListQuery): Promise<RunListRow[]> {
+      if (!Number.isInteger(query.limit) || query.limit <= 0 || query.limit > 101) {
+        throw new Error("Run list limit must be from 1 to 101");
+      }
+
+      const conditions = ["flow_id = $1"];
+      const params: unknown[] = [query.flowId];
+      if (query.status) {
+        params.push(query.status);
+        conditions.push(`status = $${params.length}`);
+      }
+      if (query.cursor) {
+        params.push(query.cursor.startedAt, query.cursor.id);
+        const started = params.length - 1;
+        const id = params.length;
+        conditions.push(
+          `(started_at < $${started} OR (started_at = $${started} AND id < $${id}))`,
+        );
+      }
+      params.push(query.limit);
+
+      const result = await pool.query<{
+        id: string;
+        flow_id: string;
+        status: string;
+        started_at: Date;
+        finished_at: Date;
+        duration_ms: number;
+        error: string | null;
+      }>(
+        `SELECT id, flow_id, status, started_at, finished_at, duration_ms, error
+         FROM runs
+         WHERE ${conditions.join(" AND ")}
+         ORDER BY started_at DESC, id DESC
+         LIMIT $${params.length}`,
+        params,
+      );
+
+      return result.rows.map((row) => ({
+        id: row.id,
+        flowId: row.flow_id,
+        status: runStatusSchema.parse(row.status),
+        startedAt: row.started_at,
+        finishedAt: row.finished_at,
+        durationMs: row.duration_ms,
+        error: row.error,
+      }));
+    },
+
+    async stats(flowId: string): Promise<RunStatsRow> {
+      const result = await pool.query<{
+        total: number | string;
+        success: number | string;
+        failed: number | string;
+        filtered: number | string;
+        avg_duration_ms: number | string | null;
+        last_run_at: Date | null;
+      }>(
+        `SELECT
+           count(*)::int AS total,
+           count(*) FILTER (WHERE status = 'success')::int AS success,
+           count(*) FILTER (WHERE status = 'failed')::int AS failed,
+           count(*) FILTER (WHERE status = 'filtered')::int AS filtered,
+           avg(duration_ms)::float8 AS avg_duration_ms,
+           max(started_at) AS last_run_at
+         FROM runs
+         WHERE flow_id = $1`,
+        [flowId],
+      );
+      const row = result.rows[0];
+      return {
+        total: asCount(row?.total),
+        success: asCount(row?.success),
+        failed: asCount(row?.failed),
+        filtered: asCount(row?.filtered),
+        avgDurationMs: row?.avg_duration_ms == null ? null : asCount(row.avg_duration_ms),
+        lastRunAt: row?.last_run_at ?? null,
+      };
+    },
+
+    /** One query for the newest run of each flow. Uses runs_flow_started_idx. */
+    async latestStatusByFlowIds(flowIds: string[]): Promise<Map<string, RunStatus>> {
+      const statuses = new Map<string, RunStatus>();
+      if (flowIds.length === 0) {
+        return statuses;
+      }
+
+      const result = await pool.query<{ flow_id: string; status: string }>(
+        `SELECT DISTINCT ON (flow_id) flow_id, status
+         FROM runs
+         WHERE flow_id = ANY($1::text[])
+         ORDER BY flow_id, started_at DESC, id DESC`,
+        [flowIds],
+      );
+      for (const row of result.rows) {
+        statuses.set(row.flow_id, runStatusSchema.parse(row.status));
+      }
+      return statuses;
+    },
+
     async countByFlowId(flowId: string): Promise<number> {
       const result = await pool.query<{ count: string }>(
         "SELECT count(*)::text AS count FROM runs WHERE flow_id = $1",
@@ -166,6 +297,16 @@ async function withTransaction(
 function jsonbRequired(value: unknown): string {
   const serialized = JSON.stringify(value);
   return serialized === undefined ? "null" : serialized;
+}
+
+function asCount(value: number | string | null | undefined): number {
+  if (typeof value === "number") {
+    return value;
+  }
+  if (typeof value === "string" && value.length > 0) {
+    return Number(value);
+  }
+  return 0;
 }
 
 function jsonbOptional(value: unknown): string | null {

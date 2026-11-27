@@ -23,6 +23,13 @@ const runs: RunRepository = {
   findById: async () => null,
   countByFlowId: async () => 0,
   deleteByFlowId: async () => {},
+  listByFlow: async () => {
+    throw new Error("unused");
+  },
+  stats: async () => {
+    throw new Error("unused");
+  },
+  latestStatusByFlowIds: async () => new Map(),
 };
 
 test("POST /api/mock/receiver echoes JSON and fail=1 returns 500", async () => {

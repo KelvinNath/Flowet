@@ -1,6 +1,6 @@
 # Flowlet progress
 
-Overall: 56% (5 of 9 milestones complete).
+Overall: 67% (6 of 9 milestones complete).
 
 | Milestone | Progress | Status |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Overall: 56% (5 of 9 milestones complete).
 | 3 — Flow management APIs | 100% | Completed and verified |
 | 4 — Execution engine | 100% | Completed and verified |
 | 5 — Webhook | 100% | Completed and verified |
-| 6 — Run history and statistics | 0% | Not started |
+| 6 — Run history and statistics | 100% | Completed and verified |
 | 7 — Frontend | 0% | Not started |
 | 8 — Integration and QA | 0% | Not started |
 | 9 — Submission | 0% | Not started |
@@ -58,4 +58,13 @@ Milestone 5 verification on 27 November 2026.
 - The signature is `sha256=` plus the HMAC-SHA256 of the raw body. Comparison uses the digest bytes in constant time. Generated hex is lowercase, and uppercase hex is also accepted.
 - Rejected requests do not insert runs. Accepted events return 200 with `{ runId, status }` and persist the run and every step in one PostgreSQL transaction.
 - 401 uses code `UNAUTHORIZED`. 409 uses code `CONFLICT`. Run and step ids are UUIDs. `finishedAt` is `startedAt` plus the engine duration.
+- Frontend pages are not implemented.
+
+Milestone 6 verification on 27 November 2026.
+
+- `bun run typecheck` passed. `bun test` passed 43 tests, 0 failed.
+- Run history is newest first. The default limit is 20. A limit above 100 is rejected. An omitted status returns every run.
+- Pages use a keyset cursor on `started_at` and `id`, matching `runs_flow_started_idx` and `runs_flow_status_started_idx`. Checked pages had no duplicates and no gaps.
+- Statistics come from one SQL aggregate. A flow with no runs returns zeros and null averages. `lastRunAt` is `max(started_at)`.
+- `GET /api/flows` adds `latestRunStatus` from one `DISTINCT ON (flow_id)` query. The list still omits steps and the webhook secret.
 - Frontend pages are not implemented.

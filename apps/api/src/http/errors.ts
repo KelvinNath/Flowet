@@ -74,6 +74,26 @@ export function flowNotFoundError(): ApiError {
   };
 }
 
+export function runNotFoundError(): ApiError {
+  return {
+    error: {
+      code: "NOT_FOUND",
+      message: "Run not found",
+      details: {},
+    },
+  };
+}
+
+export function queryError(message: string): ApiError {
+  return {
+    error: {
+      code: "VALIDATION_ERROR",
+      message,
+      details: {},
+    },
+  };
+}
+
 export async function readJson(
   request: Request,
 ): Promise<{ ok: true; value: unknown } | { ok: false; error: ApiError }> {

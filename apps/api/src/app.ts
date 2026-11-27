@@ -6,6 +6,7 @@ import type { FetchLike } from "./engine/http";
 import { flowRoutes } from "./flows/routes";
 import { hookRoutes } from "./hooks/routes";
 import { mockRoutes } from "./mock/routes";
+import { runRoutes } from "./runs/routes";
 
 export function createApp(
   flows: FlowRepository,
@@ -18,7 +19,8 @@ export function createApp(
     return c.json({ status: "ok", service: serviceName });
   });
 
-  app.route("/api/flows", flowRoutes(flows));
+  app.route("/api/flows", flowRoutes(flows, runs));
+  app.route("/api/runs", runRoutes(flows, runs));
   app.route("/api/hooks", hookRoutes(flows, runs, options.fetch));
   app.route("/api/mock", mockRoutes());
   return app;

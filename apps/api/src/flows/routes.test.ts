@@ -40,6 +40,13 @@ const unusedRuns: RunRepository = {
   findById: async () => null,
   countByFlowId: async () => 0,
   deleteByFlowId: async () => {},
+  listByFlow: async () => {
+    throw new Error("unused");
+  },
+  stats: async () => {
+    throw new Error("unused");
+  },
+  latestStatusByFlowIds: async () => new Map(),
 };
 let app: ReturnType<typeof createApp> | undefined;
 let closeMongo: (() => Promise<void>) | undefined;

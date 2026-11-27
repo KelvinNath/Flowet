@@ -7,6 +7,7 @@ import {
   type FlowListResponse,
 } from "@flowlet/shared";
 import type { FlowRecord, FlowRepository } from "../db/flows";
+import type { RunRepository } from "../db/runs";
 import {
   emptyPatchError,
   flowNotFoundError,
@@ -19,7 +20,7 @@ export const flowListLimit = 100;
 type Success<T> = { ok: true; value: T };
 type Failure = { ok: false; status: 400 | 404; error: ApiError };
 
-export function createFlowService(flows: FlowRepository) {
+export function createFlowService(flows: FlowRepository, runs: RunRepository) {
   return {
     async create(body: unknown): Promise<Success<FlowDetail> | Failure> {
       const parsed = createFlowRequestSchema.safeParse(body);
@@ -40,13 +41,14 @@ export function createFlowService(flows: FlowRepository) {
 
     async list(): Promise<FlowListResponse> {
       const records = await flows.list(flowListLimit);
+      const latest = await runs.latestStatusByFlowIds(records.map((record) => record.id));
       return {
         flows: records.map((record) => ({
           id: record.id,
           name: record.name,
           description: record.description,
           enabled: record.enabled,
-          latestRunStatus: null,
+          latestRunStatus: latest.get(record.id) ?? null,
         })),
       };
     },
