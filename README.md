@@ -4,6 +4,10 @@ A mini webhook automation service that receives signed events, executes configur
 
 The repository is [https://github.com/KelvinNath/Flowet](https://github.com/KelvinNath/Flowet). The product name is Flowlet.
 
+## Demo
+
+[Flowlet demo](https://drive.google.com/file/d/1HNwtW5rpaLHN4TxyMnKWkfaYb_h3DjxF/view?usp=sharing)
+
 ## How to run
 
 These commands should work from a fresh clone. The API listens on port `4000` and the web app on port `3000`.
