@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { webhookAcceptedResponseSchema } from "@flowlet/shared";
 import { ApiRequestError, requestParsed } from "../lib/api";
 import { sampleEventBody } from "../lib/curl";
 import { signRawBody } from "../lib/sign";
+import { Button } from "./ui/button";
+import { Field, fieldClass } from "./ui/field";
 
 export function TestEvent({
   flowId,
@@ -17,12 +20,12 @@ export function TestEvent({
 }) {
   const [raw, setRaw] = useState(sampleEventBody);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<{ runId: string; status: string } | null>(null);
   const [sending, setSending] = useState(false);
 
   async function send() {
     setError(null);
-    setResult(null);
+    setAccepted(null);
     try {
       JSON.parse(raw);
     } catch {
@@ -44,7 +47,7 @@ export function TestEvent({
           body: raw,
         },
       );
-      setResult(`Accepted. Run ${accepted.runId} is ${accepted.status}.`);
+      setAccepted({ runId: accepted.runId, status: accepted.status });
       onSent();
     } catch (caught) {
       setError(caught instanceof ApiRequestError ? caught.message : "Could not send the event");
@@ -54,22 +57,36 @@ export function TestEvent({
   }
 
   return (
-    <section>
-      <h2>Send test event</h2>
-      <label htmlFor="test-event">JSON event</label>
-      <textarea
-        id="test-event"
-        value={raw}
-        spellCheck={false}
-        onChange={(event) => setRaw(event.target.value)}
-      />
-      <div className="actions">
-        <button type="button" onClick={() => void send()} disabled={sending}>
+    <section className="rounded-[12px] border border-line bg-white p-4 shadow-sm">
+      <h2 className="text-sm font-semibold text-ink">Test event</h2>
+      <p className="mt-1 text-sm text-muted">The text is signed and sent exactly as written.</p>
+      <Field label="JSON event" htmlFor="test-event">
+        <textarea
+          id="test-event"
+          className={`${fieldClass} min-h-40 font-mono text-xs leading-relaxed`}
+          value={raw}
+          spellCheck={false}
+          onChange={(event) => setRaw(event.target.value)}
+        />
+      </Field>
+      <div className="mt-3">
+        <Button variant="primary" onClick={() => void send()} disabled={sending}>
           {sending ? "Sending…" : "Send"}
-        </button>
+        </Button>
       </div>
-      {error ? <p className="error" role="alert">{error}</p> : null}
-      {result ? <p className="success" role="status">{result}</p> : null}
+      {error ? (
+        <p className="mt-3 text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {accepted ? (
+        <p className="mt-3 text-sm text-emerald-700" role="status">
+          Accepted. This run is {accepted.status}.{" "}
+          <Link href={`/runs/${accepted.runId}`} className="font-medium text-brand underline">
+            Open run
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

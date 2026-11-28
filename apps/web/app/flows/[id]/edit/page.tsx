@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { flowDetailSchema, type FlowDetail } from "@flowlet/shared";
 import { FlowForm } from "../../../../components/flow-form";
-import { ErrorMessage, Loading } from "../../../../components/messages";
+import { buttonClass } from "../../../../components/ui/button";
+import { Breadcrumb, PageHeader } from "../../../../components/ui/page-header";
+import { ErrorState, LoadingState } from "../../../../components/ui/states";
 import { ApiRequestError, requestParsed } from "../../../../lib/api";
 
 export default function EditFlowPage() {
@@ -16,7 +18,7 @@ export default function EditFlowPage() {
   const [loading, setLoading] = useState(true);
   const loaded = flow?.id === id ? flow : null;
 
-  useEffect(() => {
+  function load() {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -32,17 +34,34 @@ export default function EditFlowPage() {
         setError(caught instanceof ApiRequestError ? caught.message : "Could not load the flow");
         setLoading(false);
       });
+    return controller;
+  }
+
+  useEffect(() => {
+    const controller = load();
     return () => controller.abort();
   }, [id]);
 
   return (
     <main>
-      <h1>Edit flow</h1>
-      <p>
-        <Link href={id ? `/flows/${id}` : "/flows"}>Back to flow</Link>
-      </p>
-      {loading || (!loaded && !error) ? <Loading label="Loading flow…" /> : null}
-      {error ? <ErrorMessage message={error} /> : null}
+      <Breadcrumb
+        items={[
+          { href: "/flows", label: "Flows" },
+          { href: id ? `/flows/${id}` : "/flows", label: loaded?.name ?? "Flow" },
+          { label: "Edit" },
+        ]}
+      />
+      <PageHeader
+        title="Edit flow"
+        description="Update the name, description, and steps. The save bar stays at the bottom of the screen."
+        actions={
+          <Link className={buttonClass("secondary")} href={id ? `/flows/${id}` : "/flows"}>
+            Cancel
+          </Link>
+        }
+      />
+      {loading || (!loaded && !error) ? <LoadingState label="Loading flow…" /> : null}
+      {error ? <ErrorState message={error} onRetry={() => load()} /> : null}
       {loaded ? <FlowForm key={loaded.id} mode="edit" initial={loaded} /> : null}
     </main>
   );

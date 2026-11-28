@@ -3,12 +3,21 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { flowDetailSchema, flowStatsSchema, type FlowDetail, type FlowStats } from "@flowlet/shared";
+import { flowDetailSchema, flowStatsSchema, type FlowDetail, type FlowStats, type Step } from "@flowlet/shared";
 import { CurlExample } from "../../../components/curl-example";
-import { ErrorMessage, Loading } from "../../../components/messages";
 import { RunHistory } from "../../../components/run-history";
 import { TestEvent } from "../../../components/test-event";
+import { Button, buttonClass } from "../../../components/ui/button";
+import { Breadcrumb, PageHeader } from "../../../components/ui/page-header";
+import { StatCard } from "../../../components/ui/stat-card";
+import { StatusBadge } from "../../../components/ui/status-badge";
+import { StepCard } from "../../../components/ui/step-card";
+import { EmptyState, ErrorState, LoadingState } from "../../../components/ui/states";
+import { Tabs } from "../../../components/ui/tabs";
+import { Icon } from "../../../components/ui/icons";
 import { ApiRequestError, requestEmpty, requestParsed } from "../../../lib/api";
+
+type DetailTab = "overview" | "history";
 
 export default function FlowDetailPage() {
   const params = useParams<{ id: string }>();
@@ -19,6 +28,9 @@ export default function FlowDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [tab, setTab] = useState<DetailTab>("overview");
+  const [secretVisible, setSecretVisible] = useState(false);
+  const [secretCopied, setSecretCopied] = useState(false);
   const ready = flow?.id === id ? flow : null;
 
   function load() {
@@ -91,71 +103,178 @@ export default function FlowDetailPage() {
 
   return (
     <main>
-      <p>
-        <Link href="/flows">Back to flows</Link>
-      </p>
-      {!ready && !error ? <Loading label="Loading flow…" /> : null}
-      {error ? <ErrorMessage message={error} onRetry={() => load()} /> : null}
+      {!ready && !error ? <LoadingState label="Loading flow…" /> : null}
+      {error ? <ErrorState message={error} onRetry={() => load()} /> : null}
       {ready && stats ? (
         <>
-          <h1>{ready.name}</h1>
-          <p>{ready.description ?? "No description"}</p>
-          <p>{ready.enabled ? "Enabled" : "Disabled"}</p>
-          <div className="actions">
-            <Link className="button" href={`/flows/${ready.id}/edit`}>
-              Edit
-            </Link>
-            <button type="button" onClick={() => void setEnabled(!ready.enabled)}>
-              {ready.enabled ? "Disable" : "Enable"}
-            </button>
-            <button type="button" onClick={() => void remove()}>
-              Delete
-            </button>
-          </div>
-          {actionError ? <p className="error" role="alert">{actionError}</p> : null}
-
-          <h2>Steps</h2>
-          {ready.steps.length === 0 ? <p>This flow has no steps.</p> : (
-            <ol>
-              {ready.steps.map((step, index) => (
-                <li key={`${step.type}-${index}`}>
-                  <pre>{JSON.stringify(step, null, 2)}</pre>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <CurlExample flowId={ready.id} secret={ready.webhookSecret} />
-          <p className="label">Webhook secret</p>
-          <p>{ready.webhookSecret}</p>
-
-          <h2>Statistics</h2>
-          <dl>
-            <dt>Total</dt>
-            <dd>{stats.total}</dd>
-            <dt>Success</dt>
-            <dd>{stats.success}</dd>
-            <dt>Failed</dt>
-            <dd>{stats.failed}</dd>
-            <dt>Filtered</dt>
-            <dd>{stats.filtered}</dd>
-            <dt>Average duration</dt>
-            <dd>{stats.avgDurationMs === null ? "—" : `${stats.avgDurationMs} ms`}</dd>
-            <dt>Last run</dt>
-            <dd>{stats.lastRunAt ? new Date(stats.lastRunAt).toLocaleString() : "—"}</dd>
-          </dl>
-
-          <TestEvent
-            flowId={ready.id}
-            secret={ready.webhookSecret}
-            onSent={() => {
-              setRefreshToken((current) => current + 1);
-              void reloadStats();
-            }}
+          <Breadcrumb items={[{ href: "/flows", label: "Flows" }, { label: ready.name }]} />
+          <PageHeader
+            title={ready.name}
+            meta={<StatusBadge tone={ready.enabled ? "enabled" : "disabled"} />}
+            description={ready.description ?? "No description"}
+            actions={
+              <>
+                <Link className={buttonClass("primary")} href={`/flows/${ready.id}/edit`}>
+                  Edit
+                </Link>
+                <Button onClick={() => void setEnabled(!ready.enabled)}>
+                  {ready.enabled ? "Disable" : "Enable"}
+                </Button>
+                <Button variant="danger" onClick={() => void remove()}>
+                  Delete
+                </Button>
+              </>
+            }
           />
-          <RunHistory flowId={ready.id} refreshToken={refreshToken} />
+          {actionError ? (
+            <p className="mb-4 text-sm text-red-700" role="alert">
+              {actionError}
+            </p>
+          ) : null}
+          <Tabs
+            label="Flow sections"
+            tabs={[
+              { id: "overview", label: "Overview" },
+              { id: "history", label: "Run history" },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+
+          <div className={tab === "overview" ? "mt-6 space-y-6" : "hidden"}>
+            <section>
+              <h2 className="mb-3 text-sm font-semibold text-ink">Steps</h2>
+              {ready.steps.length === 0 ? (
+                <EmptyState>This flow has no steps.</EmptyState>
+              ) : (
+                <div className="space-y-3">
+                  {ready.steps.map((step, index) => (
+                    <StepCard key={`${step.type}-${index}`} index={index} type={step.type}>
+                      <StepSummary step={step} />
+                    </StepCard>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <CurlExample flowId={ready.id} secret={ready.webhookSecret} />
+              <section className="rounded-[12px] border border-line bg-white p-4 shadow-sm">
+                <h2 className="text-sm font-semibold text-ink">Webhook secret</h2>
+                <p className="mt-3 break-all font-mono text-sm text-ink">
+                  {secretVisible ? ready.webhookSecret : maskSecret(ready.webhookSecret)}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button onClick={() => setSecretVisible((current) => !current)}>
+                    <Icon name={secretVisible ? "eye-off" : "eye"} />
+                    {secretVisible ? "Hide secret" : "Show secret"}
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      void navigator.clipboard.writeText(ready.webhookSecret).then(
+                        () => {
+                          setSecretCopied(true);
+                          setActionError(null);
+                        },
+                        () => {
+                          setSecretVisible(true);
+                          setSecretCopied(false);
+                          setActionError("Could not copy. The secret is shown so you can copy it manually.");
+                        },
+                      );
+                    }}
+                  >
+                    <Icon name="copy" />
+                    Copy secret
+                  </Button>
+                </div>
+                {secretCopied ? (
+                  <p className="mt-3 text-sm text-emerald-700" role="status">
+                    Secret copied.
+                  </p>
+                ) : null}
+              </section>
+            </div>
+
+            <section>
+              <h2 className="mb-3 text-sm font-semibold text-ink">Statistics</h2>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard label="Total" value={String(stats.total)} />
+                <StatCard label="Successful" value={String(stats.success)} tone="success" />
+                <StatCard label="Filtered" value={String(stats.filtered)} tone="warning" />
+                <StatCard label="Failed" value={String(stats.failed)} tone="danger" />
+              </div>
+              <dl className="mt-4 grid gap-3 rounded-[12px] border border-line bg-white p-4 text-sm shadow-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-muted">Average duration</dt>
+                  <dd className="mt-1 text-ink">{stats.avgDurationMs === null ? "—" : `${stats.avgDurationMs} ms`}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-muted">Last run</dt>
+                  <dd className="mt-1 text-ink">{stats.lastRunAt ? new Date(stats.lastRunAt).toLocaleString() : "—"}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <TestEvent
+              flowId={ready.id}
+              secret={ready.webhookSecret}
+              onSent={() => {
+                setRefreshToken((current) => current + 1);
+                void reloadStats();
+              }}
+            />
+          </div>
+
+          <div className={tab === "history" ? "mt-6" : "hidden"}>
+            <RunHistory flowId={ready.id} refreshToken={refreshToken} />
+          </div>
         </>
       ) : null}
     </main>
   );
+}
+
+function StepSummary({ step }: { step: Step }) {
+  if (step.type === "filter") {
+    return (
+      <p className="text-sm text-ink">
+        <span className="text-muted">When </span>
+        <span className="font-mono">{step.field}</span>
+        <span className="text-muted"> {step.operator} </span>
+        <span className="font-mono">{formatValue(step.value)}</span>
+      </p>
+    );
+  }
+  if (step.type === "transform") {
+    return (
+      <ul className="space-y-1 text-sm">
+        {Object.entries(step.mapping).map(([output, path]) => (
+          <li key={output} className="font-mono text-ink">
+            {output} <span className="text-muted">←</span> {path}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <p className="break-all text-sm text-ink">
+      <span className="font-medium">{step.method}</span> <span className="font-mono">{step.url}</span>
+    </p>
+  );
+}
+
+function formatValue(value: unknown): string {
+  if (typeof value === "string") {
+    return value;
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return "—";
+  }
+}
+
+function maskSecret(secret: string): string {
+  return "•".repeat(Math.min(secret.length, 32));
 }

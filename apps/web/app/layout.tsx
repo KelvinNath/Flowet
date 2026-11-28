@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { AppShell } from "../components/ui/app-sidebar";
 import "./globals.css";
 
 export const metadata = {
@@ -11,14 +11,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header>
-          <nav>
-            <Link href="/flows">Flowlet</Link>
-            <Link href="/flows">Flows</Link>
-            <Link href="/flows/new">New flow</Link>
-          </nav>
-        </header>
-        {children}
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );
