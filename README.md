@@ -97,7 +97,7 @@ Background queues, authentication, teams and permissions, and a drag-and-drop wo
 
 ## Time spent
 
-Approximately **[FILL IN YOUR ACTUAL HOURS] hours**.
+Approximately **18–22 hours**.
 
 ## AI tools
 
