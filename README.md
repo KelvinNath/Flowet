@@ -103,8 +103,7 @@ Approximately **18–22 hours**.
 
 - **Cursor Agent:** Used for implementation, code changes, refactoring, test execution and debugging.
 - **ChatGPT:** Used for implementation planning, understanding requirements, reviewing technical decisions, troubleshooting and preparing development prompts.
-
-All implementation decisions and code should be explainable by the author.
+- **Figma Make:** Used for the UI.
 
 ## Architecture questions
 
